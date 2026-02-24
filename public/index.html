@@ -804,8 +804,19 @@ async function runSystem() {
     if (mode === 'brief' && document.getElementById('apiKey').value) {
         await doAI(data, question);
     } else if (mode === 'detail') {
-        if (document.getElementById('apiKey').value) await doAI(data, question);
-        else document.getElementById('aiResult').style.display = 'none';
+        if (document.getElementById('apiKey').value) {
+            // 详细分析需要先检查付费状态
+            var token = getStoredPaidToken();
+            if (!token) {
+                // 没有token，显示付费界面，不进行分析
+                showPayModal();
+                return;
+            }
+            // 有token，继续分析
+            await doAI(data, question);
+        } else {
+            document.getElementById('aiResult').style.display = 'none';
+        }
     } else {
         document.getElementById('aiResult').style.display = 'none';
     }
@@ -813,20 +824,17 @@ async function runSystem() {
 
 async function doAI(d, userQ) {
     var mode = (document.querySelector('input[name="qimenMode"]:checked') || {}).value || 'brief';
-    if (mode === 'detail') {
-        var token = getStoredPaidToken();
-        if (!token) {
-            showPayModal();
-            return;
-        }
-    }
+    console.log('分析模式:', mode);
+    
+    // 注意：详细分析的付费检查已经在runSystem函数中处理
+    // 这里只需要处理分析逻辑
     let box = document.getElementById('aiResult');
     box.style.display = 'block';
     box.innerHTML = '<div class="ai-header">🤖 AI 大师正在凝神推算...</div>';
 
     try {
         const apiKey = sanitizeApiKey(document.getElementById('apiKey').value);
-        var body = { panData: d, userQuestion: userQ, apiKey };
+        var body = { panData: d, userQuestion: userQ, apiKey, mode: mode };
         if (mode === 'detail' && getStoredPaidToken()) body.paidToken = getStoredPaidToken();
         const res = await fetch(API_BASE + '/api/qimen/interpret', {
             method: 'POST',
@@ -842,6 +850,14 @@ async function doAI(d, userQ) {
 
         const json = await res.json();
         const content = json.content || '';
+        
+        // 调试信息
+        console.log('API响应:');
+        console.log('  模式:', mode);
+        console.log('  内容长度:', content.length, '字符');
+        console.log('  服务器返回模式:', json.mode);
+        console.log('  内容预览:', content.substring(0, 100));
+        
         var header = mode === 'brief' ? '📋 简要模式 · 约300字分析（不含结果）' : '🤖 AI 宗师解读';
         box.innerHTML = '<div class="ai-header">' + header + '</div>' + marked.parse(content);
 

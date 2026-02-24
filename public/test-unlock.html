@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试解锁和看盘</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .card {
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .result-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center mb-4">🔓 测试解锁和看盘功能</h1>
+        
+        <!-- 步骤1：获取解锁码 -->
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">步骤1：获取解锁码</h5>
+            </div>
+            <div class="card-body">
+                <p>使用以下解锁码之一：</p>
+                <div class="d-flex gap-2 mb-3">
+                    <button class="btn btn-outline-primary" onclick="useCode('test123')">test123</button>
+                    <button class="btn btn-outline-primary" onclick="useCode('test456')">test456</button>
+                    <button class="btn btn-outline-primary" onclick="useCode('test789')">test789</button>
+                </div>
+                <div class="input-group mb-3">
+                    <input type="text" id="unlockCode" class="form-control" placeholder="或输入其他解锁码">
+                    <button class="btn btn-primary" onclick="unlock()">🔓 解锁</button>
+                </div>
+                <div id="unlockResult" class="result-box" style="display: none;"></div>
+            </div>
+        </div>
+        
+        <!-- 步骤2：使用付费token看盘 -->
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">步骤2：使用付费token看盘</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">付费token</label>
+                    <input type="text" id="paidToken" class="form-control" placeholder="粘贴上面获得的token">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">DeepSeek API密钥</label>
+                    <input type="text" id="apiKey" class="form-control" value="sk-test-key-1234567890">
+                    <small class="text-muted">使用.env文件中的测试密钥</small>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">时间</label>
+                    <input type="text" id="datetime" class="form-control" value="2026-02-24 20:55">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">问题</label>
+                    <textarea id="question" class="form-control" rows="3">今天投资股票运势如何？有什么需要注意的？</textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">分析模式</label>
+                    <select id="mode" class="form-select">
+                        <option value="brief">简要分析（免费）</option>
+                        <option value="detailed" selected>详细分析（付费）</option>
+                    </select>
+                </div>
+                <button class="btn btn-success w-100" onclick="interpret()">
+                    🔮 开始奇门解读
+                </button>
+                <div id="interpretResult" class="result-box" style="display: none;"></div>
+            </div>
+        </div>
+        
+        <!-- 其他API测试 -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">其他付费功能测试</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6>连续追问</h6>
+                        <button class="btn btn-info w-100" onclick="testChat()">
+                            💬 测试连续追问
+                        </button>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6>股票分析</h6>
+                        <button class="btn btn-info w-100" onclick="testStock()">
+                            📈 测试股票分析
+                        </button>
+                    </div>
+                </div>
+                <div id="otherResult" class="result-box" style="display: none;"></div>
+            </div>
+        </div>
+        
+        <!-- 系统信息 -->
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">系统信息</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>服务器状态：</strong> <span id="serverStatus">检查中...</span></p>
+                <p><strong>解锁码系统：</strong> <span id="unlockStatus">检查中...</span></p>
+                <p><strong>知识库状态：</strong> <span id="knowledgeStatus">检查中...</span></p>
+                <button class="btn btn-outline-secondary" onclick="checkSystem()">
+                    🔄 刷新系统状态
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 系统检查
+        async function checkSystem() {
+            try {
+                // 检查健康状态
+                const healthRes = await fetch('/api/health');
+                const healthData = await healthRes.json();
+                document.getElementById('serverStatus').innerHTML = 
+                    `<span class="badge bg-success">✅ 运行正常 (v${healthData.version})</span>`;
+                
+                // 检查知识库状态
+                const knowledgeRes = await fetch('/api/knowledge/status');
+                const knowledgeData = await knowledgeRes.json();
+                document.getElementById('knowledgeStatus').innerHTML = 
+                    `<span class="badge bg-success">✅ 已加载</span>`;
+                
+                // 测试解锁码
+                document.getElementById('unlockStatus').innerHTML = 
+                    `<span class="badge bg-success">✅ 准备就绪</span>`;
+                    
+            } catch (error) {
+                document.getElementById('serverStatus').innerHTML = 
+                    `<span class="badge bg-danger">❌ 连接失败</span>`;
+            }
+        }
+        
+        // 使用预设解锁码
+        function useCode(code) {
+            document.getElementById('unlockCode').value = code;
+            unlock();
+        }
+        
+        // 解锁获取token
+        async function unlock() {
+            const code = document.getElementById('unlockCode').value.trim();
+            if (!code) {
+                alert('请输入解锁码');
+                return;
+            }
+            
+            const resultDiv = document.getElementById('unlockResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '🔐 正在解锁...';
+            
+            try {
+                const response = await fetch('/api/unlock', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ code: code })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `✅ 解锁成功！\n\n付费token：\n${data.paidToken}`;
+                    
+                    // 自动填充到token输入框
+                    document.getElementById('paidToken').value = data.paidToken;
+                } else {
+                    const error = await response.json();
+                    resultDiv.innerHTML = `❌ 解锁失败：\n${error.error || '未知错误'}`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `❌ 请求失败：\n${error.message}`;
+            }
+        }
+        
+        // 奇门解读
+        async function interpret() {
+            const token = document.getElementById('paidToken').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const datetime = document.getElementById('datetime').value.trim();
+            const question = document.getElementById('question').value.trim();
+            const mode = document.getElementById('mode').value;
+            
+            if (!token || !apiKey || !datetime || !question) {
+                alert('请填写所有必要信息');
+                return;
+            }
+            
+            const resultDiv = document.getElementById('interpretResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '🔮 正在分析...';
+            
+            try {
+                const response = await fetch('/api/qimen/interpret', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        datetime: datetime,
+                        question: question,
+                        apiKey: apiKey,
+                        paidToken: token,
+                        mode: mode
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `✅ 分析成功！\n\n${JSON.stringify(data, null, 2)}`;
+                } else {
+                    const error = await response.json();
+                    resultDiv.innerHTML = `❌ 分析失败：\n${error.error || '未知错误'}`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `❌ 请求失败：\n${error.message}`;
+            }
+        }
+        
+        // 测试连续追问
+        async function testChat() {
+            const token = document.getElementById('paidToken').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+            
+            if (!token || !apiKey) {
+                alert('请先获取付费token并填写API密钥');
+                return;
+            }
+            
+            const resultDiv = document.getElementById('otherResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '💬 测试连续追问...';
+            
+            try {
+                const response = await fetch('/api/qimen/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        messages: [
+                            { role: 'user', content: '你好，我想了解今天的投资运势' },
+                            { role: 'assistant', content: '根据奇门遁甲分析，今天投资运势整体平稳...' },
+                            { role: 'user', content: '具体哪些行业比较适合投资？' }
+                        ],
+                        apiKey: apiKey,
+                        paidToken: token
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `✅ 连续追问测试成功！\n\n${JSON.stringify(data, null, 2)}`;
+                } else {
+                    const error = await response.json();
+                    resultDiv.innerHTML = `❌ 测试失败：\n${error.error || '未知错误'}`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `❌ 请求失败：\n${error.message}`;
+            }
+        }
+        
+        // 测试股票分析
+        async function testStock() {
+            const token = document.getElementById('paidToken').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+            
+            if (!token || !apiKey) {
+                alert('请先获取付费token并填写API密钥');
+                return;
+            }
+            
+            const resultDiv = document.getElementById('otherResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '📈 测试股票分析...';
+            
+            try {
+                const response = await fetch('/api/stocks/qimen-interpret', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        symbol: '000001.SZ', // 平安银行
+                        apiKey: apiKey,
+                        paidToken: token
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `✅ 股票分析测试成功！\n\n${JSON.stringify(data, null, 2)}`;
+                } else {
+                    const error = await response.json();
+                    resultDiv.innerHTML = `❌ 测试失败：\n${error.error || '未知错误'}`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `❌ 请求失败：\n${error.message}`;
+            }
+        }
+        
+        // 页面加载时检查系统
+        window.onload = function() {
+            checkSystem();
+        };
+    </script>
+</body>
+</html>

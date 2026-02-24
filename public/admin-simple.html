@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>支付校验码管理 - 简化版</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .code-display {
+            font-family: monospace;
+            font-size: 24px;
+            letter-spacing: 3px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            margin: 15px 0;
+        }
+        .btn-copy {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="text-center mb-4">
+            <h1 class="text-primary">🔐 支付校验码管理系统</h1>
+            <p class="text-muted">管理员专用 - 生成和使用校验码</p>
+        </div>
+
+        <!-- 生成校验码 -->
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">📝 生成校验码</h5>
+            </div>
+            <div class="card-body">
+                <form id="generateForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">用户ID（可选）</label>
+                            <input type="text" id="userId" class="form-control" placeholder="admin">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">用户名称（可选）</label>
+                            <input type="text" id="userName" class="form-control" placeholder="管理员">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">支付金额（元）</label>
+                            <input type="number" id="amount" class="form-control" value="29.9" step="0.01" min="0" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">支付方式</label>
+                            <select id="paymentMethod" class="form-select">
+                                <option value="manual">手动生成</option>
+                                <option value="wechat">微信支付</option>
+                                <option value="alipay">支付宝</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注（可选）</label>
+                        <textarea id="notes" class="form-control" rows="2" placeholder="管理员自用"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">有效期（天）</label>
+                        <input type="number" id="expireDays" class="form-control" value="365" min="1" max="365">
+                    </div>
+                    <button type="button" class="btn btn-primary w-100" onclick="generateCode()">
+                        🚀 生成校验码
+                    </button>
+                </form>
+                
+                <div id="codeResult" class="mt-4" style="display: none;">
+                    <h6>✅ 校验码生成成功！</h6>
+                    <div class="code-display" id="generatedCode"></div>
+                    <button class="btn btn-success btn-copy" onclick="copyCode()">
+                        📋 复制校验码
+                    </button>
+                    <div class="mt-2 text-muted">
+                        <small>有效期: <span id="expireInfo"></span>天</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 验证校验码 -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">🔍 验证校验码</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">输入校验码</label>
+                    <input type="text" id="verifyCode" class="form-control" placeholder="例如: ABCD1234" maxlength="8">
+                </div>
+                <button type="button" class="btn btn-info w-100" onclick="verifyCode()">
+                    🔎 验证校验码
+                </button>
+                
+                <div id="verifyResult" class="mt-4" style="display: none;">
+                    <h6>📋 校验码信息</h6>
+                    <table class="table table-sm">
+                        <tr>
+                            <td width="30%"><strong>状态:</strong></td>
+                            <td id="verifyStatus"></td>
+                        </tr>
+                        <tr>
+                            <td><strong>用户:</strong></td>
+                            <td id="verifyUser"></td>
+                        </tr>
+                        <tr>
+                            <td><strong>金额:</strong></td>
+                            <td id="verifyAmount"></td>
+                        </tr>
+                        <tr>
+                            <td><strong>生成时间:</strong></td>
+                            <td id="verifyCreated"></td>
+                        </tr>
+                        <tr>
+                            <td><strong>过期时间:</strong></td>
+                            <td id="verifyExpire"></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统信息 -->
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">📊 系统信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>🔗 访问地址</h6>
+                        <ul class="list-unstyled">
+                            <li>🌐 <a href="/" target="_blank">主页面</a></li>
+                            <li>📊 <a href="/admin-new.html" target="_blank">完整管理后台</a></li>
+                            <li>🔧 <a href="/admin.html" target="_blank">原有管理页面</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>⚙️ 配置信息</h6>
+                        <ul class="list-unstyled">
+                            <li>🔑 管理员密钥: <code>admin-secret-2026</code></li>
+                            <li>🚀 服务器端口: 3001</li>
+                            <li>💾 数据库: payments.db</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button class="btn btn-outline-primary btn-sm" onclick="checkSystem()">
+                        🔄 检查系统状态
+                    </button>
+                    <span id="systemStatus" class="ms-2"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 使用说明 -->
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">📖 使用说明</h5>
+            </div>
+            <div class="card-body">
+                <h6>🎯 作为管理者看盘步骤：</h6>
+                <ol>
+                    <li>在上方"生成校验码"区域生成一个校验码</li>
+                    <li>点击"复制校验码"按钮</li>
+                    <li>访问 <a href="/" target="_blank">主页面</a></li>
+                    <li>在需要付费查看的地方粘贴校验码</li>
+                    <li>点击验证，即可查看详细分析</li>
+                </ol>
+                
+                <h6 class="mt-3">💡 提示：</h6>
+                <ul>
+                    <li>可以生成长期有效的校验码（如365天）</li>
+                    <li>校验码为8位大写字母和数字组合</li>
+                    <li>可以在"验证校验码"区域查询状态</li>
+                    <li>所有操作都有数据库记录</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 管理员密钥
+        const ADMIN_KEY = 'admin-secret-2026';
+        
+        // 生成校验码
+        async function generateCode() {
+            try {
+                const data = {
+                    userId: document.getElementById('userId').value || 'admin',
+                    userName: document.getElementById('userName').value || '管理员',
+                    amount: parseFloat(document.getElementById('amount').value) || 0,
+                    paymentMethod: document.getElementById('paymentMethod').value,
+                    notes: document.getElementById('notes').value || '管理员自用',
+                    expireDays: parseInt(document.getElementById('expireDays').value) || 365
+                };
+                
+                const response = await fetch(`/api/admin/codes/generate?adminKey=${encodeURIComponent(ADMIN_KEY)}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    const code = result.data.verificationCode;
+                    document.getElementById('generatedCode').textContent = code;
+                    document.getElementById('expireInfo').textContent = data.expireDays;
+                    document.getElementById('codeResult').style.display = 'block';
+                    
+                    // 滚动到结果区域
+                    document.getElementById('codeResult').scrollIntoView({ behavior: 'smooth' });
+                    
+                    alert('✅ 校验码生成成功！');
+                } else {
+                    alert('❌ 生成失败: ' + (result.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('❌ 请求失败: ' + error.message);
+            }
+        }
+        
+        // 复制校验码
+        function copyCode() {
+            const code = document.getElementById('generatedCode').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('📋 校验码已复制到剪贴板！');
+            }).catch(err => {
+                // 备用复制方法
+                const textArea = document.createElement('textarea');
+                textArea.value = code;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('📋 校验码已复制！');
+            });
+        }
+        
+        // 验证校验码
+        async function verifyCode() {
+            const code = document.getElementById('verifyCode').value.trim();
+            if (!code) {
+                alert('⚠️ 请输入校验码');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/payment/code/${code}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const info = result.data;
+                    
+                    // 状态标签
+                    let statusHtml = '';
+                    if (info.status === 'active') {
+                        statusHtml = '<span class="badge bg-success">可用</span>';
+                    } else if (info.status === 'used') {
+                        statusHtml = '<span class="badge bg-primary">已用</span>';
+                    } else if (info.status === 'expired') {
+                        statusHtml = '<span class="badge bg-secondary">过期</span>';
+                    } else {
+                        statusHtml = `<span class="badge bg-warning">${info.status}</span>`;
+                    }
+                    
+                    document.getElementById('verifyStatus').innerHTML = statusHtml;
+                    document.getElementById('verifyUser').textContent = info.user_name || info.user_id || '未知用户';
+                    document.getElementById('verifyAmount').textContent = info.amount ? `¥${info.amount.toFixed(2)}` : '免费';
+                    document.getElementById('verifyCreated').textContent = formatTime(info.created_at);
+                    document.getElementById('verifyExpire').textContent = info.expire_time ? formatTime(info.expire_time) : '永久';
+                    
+                    document.getElementById('verifyResult').style.display = 'block';
+                } else {
+                    alert('❌ 验证失败: ' + (result.error || '校验码不存在'));
+                }
+            } catch (error) {
+                alert('❌ 请求失败: ' + error.message);
+            }
+        }
+        
+        // 检查系统状态
+        async function checkSystem() {
+            try {
+                const response = await fetch('/api/health');
+                const result = await response.json();
+                
+                if (result.ok) {
+                    document.getElementById('systemStatus').innerHTML = 
+                        '<span class="badge bg-success">✅ 系统正常</span>';
+                } else {
+                    document.getElementById('systemStatus').innerHTML = 
+                        '<span class="badge bg-danger">❌ 系统异常</span>';
+                }
+            } catch (error) {
+                document.getElementById('systemStatus').innerHTML = 
+                    '<span class="badge bg-danger">❌ 连接失败</span>';
+            }
+        }
+        
+        // 格式化时间
+        function formatTime(timeStr) {
+            if (!timeStr) return '未知';
+            const date = new Date(timeStr);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            });
+        }
+        
+        // 页面加载时检查系统状态
+        window.onload = function() {
+            checkSystem();
+        };
+    </script>
+</body>
+</html>

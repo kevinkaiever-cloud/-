@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>正确API测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .container {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .step {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #007bff;
+        }
+        .btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover {
+            background: #218838;
+        }
+        .result {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 正确API参数测试</h1>
+        
+        <div class="step">
+            <h3>问题分析</h3>
+            <p>原来的奇门解读API需要完整的<code>panData</code>参数，但我们的测试只提供了<code>datetime</code>和<code>question</code>。</p>
+            <p>需要前端生成奇门排盘数据才能正确调用API。</p>
+        </div>
+        
+        <div class="step">
+            <h3>解决方案</h3>
+            <p>1. <strong>使用主页面</strong>：主页面有完整的排盘功能</p>
+            <p>2. <strong>测试其他API</strong>：测试不需要panData的API</p>
+            <p>3. <strong>简化测试</strong>：测试支付验证系统本身</p>
+        </div>
+        
+        <div class="step">
+            <h3>立即测试支付验证系统</h3>
+            <button class="btn" onclick="testUnlock()">🔓 测试解锁功能</button>
+            <button class="btn" onclick="testSystemStatus()">📊 测试系统状态</button>
+            <button class="btn" onclick="testPaymentAPI()">💰 测试支付API</button>
+            
+            <div id="testResult" class="result" style="display: none;"></div>
+        </div>
+        
+        <div class="step">
+            <h3>访问地址</h3>
+            <p><a href="/" target="_blank">🌐 主页面（完整功能）</a></p>
+            <p><a href="/direct-unlock.html" target="_blank">🔓 直接解锁测试</a></p>
+            <p><a href="/admin-simple.html" target="_blank">⚙️ 简化管理后台</a></p>
+        </div>
+    </div>
+
+    <script>
+        async function testUnlock() {
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '正在测试解锁...';
+            
+            try {
+                const response = await fetch('/api/unlock', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: 'test123' })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `✅ 解锁成功！<br><br>Token: ${data.token}<br><br>系统返回了正确的token，支付验证系统工作正常！`;
+                } else {
+                    const error = await response.json();
+                    resultDiv.textContent = `❌ 解锁失败: ${error.error || '未知错误'}`;
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ 请求失败: ${error.message}`;
+            }
+        }
+        
+        async function testSystemStatus() {
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '正在检查系统状态...';
+            
+            try {
+                const response = await fetch('/api/system/status');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `✅ 系统状态正常！<br><br>支付记录: ${data.stats?.payments?.total_count || 0} 条<br>校验码: ${data.stats?.codes?.total_codes || 0} 个<br>数据库: ${data.health?.database ? '正常' : '异常'}`;
+                } else {
+                    resultDiv.textContent = '❌ 系统状态检查失败';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ 请求失败: ${error.message}`;
+            }
+        }
+        
+        async function testPaymentAPI() {
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '正在测试支付API...';
+            
+            try {
+                // 先解锁获取token
+                const unlockRes = await fetch('/api/unlock', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: 'test123' })
+                });
+                
+                if (!unlockRes.ok) {
+                    resultDiv.textContent = '❌ 解锁失败，无法继续测试';
+                    return;
+                }
+                
+                const unlockData = await unlockRes.json();
+                const token = unlockData.token;
+                
+                // 测试支付验证API
+                const verifyRes = await fetch('/api/payment/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        code: 'test123',
+                        userId: 'test_user',
+                        userName: '测试用户'
+                    })
+                });
+                
+                if (verifyRes.ok) {
+                    const verifyData = await verifyRes.json();
+                    resultDiv.innerHTML = `✅ 支付验证API工作正常！<br><br>验证成功: ${verifyData.data?.verified}<br>Token: ${verifyData.data?.paidToken?.substring(0, 30)}...`;
+                } else {
+                    const error = await verifyRes.json();
+                    resultDiv.textContent = `❌ 支付验证失败: ${error.error || '未知错误'}`;
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ 请求失败: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

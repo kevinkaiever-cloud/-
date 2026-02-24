@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>支付校验码管理后台 - 奇门遁甲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 25px 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header h1 i {
+            color: #667eea;
+        }
+        
+        .status-bar {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4CAF50;
+        }
+        
+        .status-dot.offline {
+            background: #f44336;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .card h3 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card h3 i {
+            color: #667eea;
+        }
+        
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .stat-item.success .stat-value {
+            color: #4CAF50;
+        }
+        
+        .stat-item.warning .stat-value {
+            color: #FF9800;
+        }
+        
+        .stat-item.danger .stat-value {
+            color: #f44336;
+        }
+        
+        .stat-item.primary .stat-value {
+            color: #667eea;
+        }
+        
+        .table-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .table-header h3 {
+            color: #333;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .table-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a6fd8;
+        }
+        
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            text-align: left;
+            padding: 12px 15px;
+            border-bottom: 2px solid #f0f0f0;
+            color: #666;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h3 {
+            color: #333;
+            font-size: 20px;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #666;
+            cursor: pointer;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 30px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 10px;
+            padding: 15px 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1001;
+            transform: translateX(150%);
+            transition: transform 0.3s;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            border-left: 4px solid #4CAF50;
+        }
+        
+        .notification.error {
+            border-left: 4px solid #f44336;
+        }
+        
+        .notification.warning {
+            border-left: 4px solid #FF9800;
+        }
+        
+        .notification.info {
+            border-left: 4px solid #2196F3;
+        }
+        
+        .auto-report {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+        
+        .auto-report h3 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .report-content {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #333;
+            line-height: 1.6;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .report-timer {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .timer-value {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .stat-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .table-header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .table-controls {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>
+                <i>🔐</i>
+                支付校验码管理系统
+            </h1>
+            <div class="status-bar">
+                <div class="status-item">
+                    <div class="status-dot" id="dbStatus"></div>
+                    <span>数据库</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-dot" id="apiStatus"></div>
+                    <span>API服务</span>
+                </div>
+                <div class="status-item">
+                    <span id="currentTime">--:--:--</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 仪表板 -->
+        <div class="dashboard">
+            <!-- 支付统计 -->
+            <div class="card">
+                <h3><i>💰</i> 支付统计</h3>
+                <div class="stat-grid">
+                    <div class="stat-item success">
+                        <div class="stat-value" id="totalAmount">¥0.00</div>
+                        <div class="stat-label">总金额</div>
+                    </div>
+                    <div class="stat-item primary">
+                        <div class="stat-value" id="totalPayments">0</div>
+                        <div class="stat-label">总订单</div>
+                    </div>
+                    <div class="stat-item warning">
+                        <div class="stat-value" id="todayPayments">0</div>
+                        <div class="stat-label">今日订单</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="avgAmount">¥0.00</div>
+                        <div class="stat-label">平均金额</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 校验码统计 -->
+            <div class="card">
+                <h3><i>🔑</i> 校验码统计</h3>
+                <div class="stat-grid">
+                    <div class="stat-item primary">
+                        <div class="stat-value" id="totalCodes">0</div>
+                        <div class="stat-label">总数量</div>
+                    </div>
+                    <div class="stat-item success">
+                        <div class="stat-value" id="activeCodes">0</div>
+                        <div class="stat-label">可用</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="usedCodes">0</div>
+                        <div class="stat-label">已用</div>
+                    </div>
+                    <div class="stat-item danger">
+                        <div class="stat-value" id="expiredCodes">0</div>
+                        <div class="stat-label">过期</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 访问统计 -->
+            <div class="card">
+                <h3><i>👥</i> 访问统计</h3>
+                <div class="stat-grid">
+                    <div class="stat-item primary">
+                        <div class="stat-value" id="todayAccess">0</div>
+                        <div class="stat-label">今日访问</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="weekAccess">0</div>
+                        <div class="stat-label">本周访问</div>
+                    </div>
+                    <div class="stat-item success">
+                        <div class="stat-value" id="uniqueUsers">0</div>
+                        <div class="stat-label">独立用户</div>
+                    </div>
+                    <div class="stat-item warning">
+                        <div class="stat-value" id="successRate">0%</div>
+                        <div class="stat-label">成功率</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 最近支付记录 -->
+        <div class="table-container">
+            <div class="table-header">
+                <h3><i>📋</i> 最近支付记录</h3>
+                <div class="table-controls">
+                    <button class="btn btn-secondary" onclick="refreshData()">
+                        <i>🔄</i> 刷新
+                    </button>
+                    <button class="btn btn-primary" onclick="showGenerateModal()">
+                        <i>➕</i> 生成校验码
+                    </button>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>交易ID</th>
+                        <th>用户</th>
+                        <th>金额</th>
+                        <th>支付方式</th>
+                        <th>状态</th>
+                        <th>时间</th>
+                    </tr>
+                </thead>
+                <tbody id="paymentsTable">
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 40px; color: #999;">
+                            加载中...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 最近校验码 -->
+        <div class="table-container">
+            <div class="table-header">
+                <h3><i>🔐</i> 最近校验码</h3>
+                <div class="table-controls">
+                    <button class="btn btn-secondary" onclick="refreshCodes()">
+                        <i>🔄</i> 刷新
+                    </button>
+                    <button class="btn btn-primary" onclick="showVerifyModal()">
+                        <i>🔍</i> 查询校验码
+                    </button>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>校验码</th>
+                        <th>用户</th>
+                        <th>金额</th>
+                        <th>状态</th>
+                        <th>生成时间</th>
+                        <th>过期时间</th>
+                    </tr>
+                </thead>
+                <tbody id="codesTable">
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 40px; color: #999;">
+                            加载中...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 自动汇报 -->
+        <div class="auto-report">
+            <h3><i>📊</i> 系统自动汇报 (每3分钟)</h3>
+            <div class="report-content" id="reportContent">
+                [系统启动] 支付校验码管理系统已启动<br>
+                [时间] 正在初始化...<br>
+                [数据库] 正在连接...<br>
+                [API] 正在检查服务状态...<br>
+            </div>
+            <div class="report-timer">
+                <span>下次汇报:</span>
+                <span class="timer-value" id="nextReport">3:00</span>
+                <span>后</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 生成校验码模态框 -->
+    <div class="modal" id="generateModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>生成校验码</h3>
+                <button class="close-btn" onclick="hideGenerateModal()">×</button>
+            </div>
+            <form id="generateForm">
+                <div class="form-group">
+                    <label>用户ID</label>
+                    <input type="text" class="form-control" id="userId" required>
+                </div>
+                <div class="form-group">
+                    <label>用户姓名</label>
+                    <input type="text" class="form-control" id="userName">
+                </div>
+                <div class="form-group">
+                    <label>支付金额 (¥)</label>
+                    <input type="number" class="form-control" id="amount" value="29.9" min="0" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label>支付方式</label>
+                    <select class="form-control" id="paymentMethod">
+                        <option value="wechat">微信支付</option>
+                        <option value="alipay">支付宝</option>
+                        <option value="bank">银行转账</option>
+                        <option value="manual" selected>手动生成</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea class="form-control" id="notes" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>有效期 (天)</label>
+                    <select class="form-control" id="expireDays">
+                        <option value="7">7天</option>
+                        <option value="15">15天</option>
+                        <option value="30" selected>30天</option>
+                        <option value="60">60天</option>
+                        <option value="90">90天</option>
+                    </select>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="hideGenerateModal()">取消</button>
+                <button class="btn btn-primary" onclick="generateCode()">生成</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 查询校验码模态框 -->
+    <div class="modal" id="verifyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>查询校验码</h3>
+                <button class="close-btn" onclick="hideVerifyModal()">×</button>
+            </div>
+            <div class="form-group">
+                <label>输入校验码</label>
+                <input type="text" class="form-control" id="verifyCode" placeholder="例如: ABCD1234">
+            </div>
+            <div id="verifyResult" style="display: none;">
+                <hr>
+                <h4>校验码信息</h4>
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div>
+                            <small style="color: #666;">状态</small>
+                            <div id="codeStatus" style="font-weight: bold;"></div>
+                        </div>
+                        <div>
+                            <small style="color: #666;">用户</small>
+                            <div id="codeUser"></div>
+                        </div>
+                        <div>
+                            <small style="color: #666;">支付金额</small>
+                            <div id="codeAmount"></div>
+                        </div>
+                        <div>
+                            <small style="color: #666;">支付方式</small>
+                            <div id="codeMethod"></div>
+                        </div>
+                        <div>
+                            <small style="color: #666;">生成时间</small>
+                            <div id="codeCreated"></div>
+                        </div>
+                        <div>
+                            <small style="color: #666;">过期时间</small>
+                            <div id="codeExpire"></div>
+                        </div>
+                        <div>
+                            <small style="color: #666;">使用时间</small>
+                            <div id="codeUsed"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="hideVerifyModal()">关闭</button>
+                <button class="btn btn-primary" onclick="verifyCode()">查询</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 通知 -->
+    <div class="notification" id="notification">
+        <div id="notificationIcon">ℹ️</div>
+        <div>
+            <div id="notificationTitle">通知</div>
+            <div id="notificationMessage">消息内容</div>
+        </div>
+    </div>
+    
+    <script>
+        // 全局变量
+        let adminKey = localStorage.getItem('adminKey') || '';
+        let apiBaseUrl = window.location.origin;
+        let reportTimer = null;
+        let reportCountdown = 180; // 3分钟
+        let lastReportTime = null;
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查管理员密钥
+            if (!adminKey) {
+                showLoginPrompt();
+            } else {
+                initApp();
+            }
+            
+            // 更新时间
+            updateTime();
+            setInterval(updateTime, 1000);
+            
+            // 启动自动汇报
+            startAutoReport();
+        });
+        
+        function showLoginPrompt() {
+            const key = prompt('请输入管理员密钥:');
+            if (key) {
+                adminKey = key;
+                localStorage.setItem('adminKey', key);
+                initApp();
+            } else {
+                alert('需要管理员密钥才能访问');
+                location.reload();
+            }
+        }
+        
+        function initApp() {
+            // 加载初始数据
+            loadDashboardData();
+            loadPayments();
+            loadCodes();
+            
+            // 检查服务状态
+            checkServiceStatus();
+            
+            // 添加系统启动汇报
+            addReport('[系统启动] 支付校验码管理系统已启动');
+            addReport('[时间] ' + new Date().toLocaleString());
+        }
+        
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('zh-CN', { 
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            document.getElementById('currentTime').textContent = timeStr;
+        }
+        
+        function showNotification(type, title, message) {
+            const notification = document.getElementById('notification');
+            const icon = document.getElementById('notificationIcon');
+            const titleEl = document.getElementById('notificationTitle');
+            const messageEl = document.getElementById('notificationMessage');
+            
+            // 设置样式和内容
+            notification.className = 'notification ' + type;
+            titleEl.textContent = title;
+            messageEl.textContent = message;
+            
+            // 设置图标
+            switch(type) {
+                case 'success':
+                    icon.textContent = '✅';
+                    break;
+                case 'error':
+                    icon.textContent = '❌';
+                    break;
+                case 'warning':
+                    icon.textContent = '⚠️';
+                    break;
+                case 'info':
+                    icon.textContent = 'ℹ️';
+                    break;
+            }
+            
+            // 显示通知
+            notification.classList.add('show');
+            
+            // 3秒后隐藏
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // API调用函数
+        async function apiCall(endpoint, method = 'GET', data = null) {
+            const url = apiBaseUrl + endpoint;
+            const headers = {
+                'Content-Type': 'application/json',
+                'X-Admin-Key': adminKey
+            };
+            
+            const options = {
+                method: method,
+                headers: headers
+            };
+            
+            if (data && (method === 'POST' || method === 'PUT')) {
+                options.body = JSON.stringify(data);
+            }
+            
+            try {
+                const response = await fetch(url, options);
+                const result = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(result.error || 'API调用失败');
+                }
+                
+                return result;
+            } catch (error) {
+                console.error('API调用错误:', error);
+                showNotification('error', 'API错误', error.message);
+                throw error;
+            }
+        }
+        
+        // 加载仪表板数据
+        async function loadDashboardData() {
+            try {
+                const stats = await apiCall('/api/system/status');
+                
+                // 更新支付统计
+                document.getElementById('totalAmount').textContent = '¥' + (stats.stats.payments.total_amount || 0).toFixed(2);
+                document.getElementById('totalPayments').textContent = stats.stats.payments.total_count || 0;
+                document.getElementById('todayPayments').textContent = stats.stats.payments.completed_count || 0;
+                document.getElementById('avgAmount').textContent = '¥' + (
+                    stats.stats.payments.total_count > 0 
+                    ? (stats.stats.payments.total_amount / stats.stats.payments.total_count).toFixed(2)
+                    : '0.00'
+                );
+                
+                // 更新校验码统计
+                document.getElementById('totalCodes').textContent = stats.stats.codes.total_codes || 0;
+                document.getElementById('activeCodes').textContent = stats.stats.codes.active_codes || 0;
+                document.getElementById('usedCodes').textContent = stats.stats.codes.used_codes || 0;
+                document.getElementById('expiredCodes').textContent = stats.stats.codes.expired_codes || 0;
+                
+                // 更新访问统计
+                const today = new Date().toISOString().split('T')[0];
+                const todayAccess = stats.stats.access.find(item => item.date === today);
+                document.getElementById('todayAccess').textContent = todayAccess ? todayAccess.access_count : 0;
+                document.getElementById('weekAccess').textContent = stats.stats.access.reduce((sum, item) => sum + item.access_count, 0);
+                document.getElementById('uniqueUsers').textContent = todayAccess ? todayAccess.unique_users : 0;
+                
+                const successRate = stats.stats.payments.completed_count > 0 
+                    ? Math.round((stats.stats.payments.completed_count / stats.stats.payments.total_count) * 100)
+                    : 0;
+                document.getElementById('successRate').textContent = successRate + '%';
+                
+                // 更新服务状态
+                document.getElementById('dbStatus').className = stats.health.database ? 'status-dot' : 'status-dot offline';
+                document.getElementById('apiStatus').className = stats.health.api ? 'status-dot' : 'status-dot offline';
+                
+            } catch (error) {
+                console.error('加载仪表板数据失败:', error);
+            }
+        }
+        
+        // 加载支付记录
+        async function loadPayments() {
+            try {
+                const result = await apiCall('/api/admin/payments/list?limit=10');
+                const payments = result.data || [];
+                
+                const tableBody = document.getElementById('paymentsTable');
+                tableBody.innerHTML = '';
+                
+                if (payments.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 40px; color: #999;">
+                                暂无支付记录
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                payments.forEach(payment => {
+                    const row = document.createElement('tr');
+                    
+                    // 状态徽章
+                    let statusBadge = '';
+                    switch(payment.status) {
+                        case 'completed':
+                            statusBadge = '<span class="badge badge-success">成功</span>';
+                            break;
+                        case 'pending':
+                            statusBadge = '<span class="badge badge-warning">待处理</span>';
+                            break;
+                        case 'failed':
+                            statusBadge = '<span class="badge badge-danger">失败</span>';
+                            break;
+                        default:
+                            statusBadge = '<span class="badge badge-info">' + payment.status + '</span>';
+                    }
+                    
+                    // 格式化时间
+                    const paymentTime = payment.payment_time 
+                        ? new Date(payment.payment_time).toLocaleString('zh-CN')
+                        : '--';
+                    
+                    row.innerHTML = `
+                        <td>${payment.transaction_id || '--'}</td>
+                        <td>${payment.user_name || payment.user_id || '--'}</td>
+                        <td>¥${payment.amount ? payment.amount.toFixed(2) : '0.00'}</td>
+                        <td>${getPaymentMethodName(payment.payment_method)}</td>
+                        <td>${statusBadge}</td>
+                        <td>${paymentTime}</td>
+                    `;
+                    
+                    tableBody.appendChild(row);
+                });
+                
+            } catch (error) {
+                console.error('加载支付记录失败:', error);
+            }
+        }
+        
+        // 加载校验码
+        async function loadCodes() {
+            try {
+                const result = await apiCall('/api/admin/codes/list?limit=10');
+                const codes = result.data || [];
+                
+                const tableBody = document.getElementById('codesTable');
+                tableBody.innerHTML = '';
+                
+                if (codes.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 40px; color: #999;">
+                                暂无校验码
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                codes.forEach(code => {
+                    const row = document.createElement('tr');
+                    
+                    // 状态徽章
+                    let statusBadge = '';
+                    switch(code.status) {
+                        case 'active':
+                            statusBadge = '<span class="badge badge-success">可用</span>';
+                            break;
+                        case 'used':
+                            statusBadge = '<span class="badge badge-info">已用</span>';
+                            break;
+                        case 'expired':
+                            statusBadge = '<span class="badge badge-danger">过期</span>';
+                            break;
+                        default:
+                            statusBadge = '<span class="badge badge-warning">' + code.status + '</span>';
+                    }
+                    
+                    // 格式化时间
+                    const createdTime = code.created_at 
+                        ? new Date(code.created_at).toLocaleString('zh-CN')
+                        : '--';
+                    
+                    const expireTime = code.expire_time 
+                        ? new Date(code.expire_time).toLocaleString('zh-CN')
+                        : '--';
+                    
+                    row.innerHTML = `
+                        <td><strong>${code.code}</strong></td>
+                        <td>${code.user_name || code.user_id || '--'}</td>
+                        <td>¥${code.amount ? code.amount.toFixed(2) : '0.00'}</td>
+                        <td>${statusBadge}</td>
+                        <td>${createdTime}</td>
+                        <td>${expireTime}</td>
+                    `;
+                    
+                    tableBody.appendChild(row);
+                });
+                
+            } catch (error) {
+                console.error('加载校验码失败:', error);
+            }
+        }
+        
+        // 检查服务状态
+        async function checkServiceStatus() {
+            try {
+                const health = await apiCall('/api/health');
+                if (health.ok) {
+                    showNotification('success', '服务正常', '所有服务运行正常');
+                }
+            } catch (error) {
+                showNotification('error', '服务异常', '部分服务可能不可用');
+            }
+        }
+        
+        // 生成校验码
+        async function generateCode() {
+            const userId = document.getElementById('userId').value.trim();
+            const userName = document.getElementById('userName').value.trim();
+            const amount = parseFloat(document.getElementById('amount').value);
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const notes = document.getElementById('notes').value.trim();
+            const expireDays = parseInt(document.getElementById('expireDays').value);
+            
+            if (!userId) {
+                showNotification('error', '错误', '请输入用户ID');
+                return;
+            }
+            
+            if (isNaN(amount) || amount < 0) {
+                showNotification('error', '错误', '请输入有效的金额');
+                return;
+            }
+            
+            try {
+                const result = await apiCall('/api/admin/codes/generate', 'POST', {
+                    userId,
+                    userName,
+                    amount,
+                    paymentMethod,
+                    notes,
+                    expireDays
+                });
+                
+                showNotification('success', '生成成功', '校验码: ' + result.data.verificationCode);
+                hideGenerateModal();
+                
+                // 刷新数据
+                loadDashboardData();
+                loadCodes();
+                
+                // 添加到汇报
+                addReport(`[生成校验码] ${result.data.verificationCode} - ${userName || userId} - ¥${amount}`);
+                
+            } catch (error) {
+                showNotification('error', '生成失败', error.message);
+            }
+        }
+        
+        // 查询校验码
+        async function verifyCode() {
+            const code = document.getElementById('verifyCode').value.trim();
+            
+            if (!code) {
+                showNotification('error', '错误', '请输入校验码');
+                return;
+            }
+            
+            try {
+                const result = await apiCall(`/api/payment/code/${code}`);
+                const codeInfo = result.data;
+                
+                // 显示结果
+                document.getElementById('codeStatus').innerHTML = getStatusBadge(codeInfo.status);
+                document.getElementById('codeUser').textContent = codeInfo.user_name || codeInfo.user_id || '--';
+                document.getElementById('codeAmount').textContent = '¥' + (codeInfo.amount ? codeInfo.amount.toFixed(2) : '0.00');
+                document.getElementById('codeMethod').textContent = getPaymentMethodName(codeInfo.payment_method);
+                document.getElementById('codeCreated').textContent = codeInfo.created_at 
+                    ? new Date(codeInfo.created_at).toLocaleString('zh-CN')
+                    : '--';
+                document.getElementById('codeExpire').textContent = codeInfo.expire_time 
+                    ? new Date(codeInfo.expire_time).toLocaleString('zh-CN')
+                    : '--';
+                document.getElementById('codeUsed').textContent = codeInfo.used_time 
+                    ? new Date(codeInfo.used_time).toLocaleString('zh-CN')
+                    : '未使用';
+                
+                document.getElementById('verifyResult').style.display = 'block';
+                
+                //                // 添加到汇报
+                addReport(`[查询校验码] ${code} - 状态: ${codeInfo.status}`);
+                
+            } catch (error) {
+                showNotification('error', '查询失败', error.message);
+                document.getElementById('verifyResult').style.display = 'none';
+            }
+        }
+        
+        // 自动汇报系统
+        function startAutoReport() {
+            // 立即执行第一次汇报
+            generateAutoReport();
+            
+            // 每3分钟执行一次
+            reportTimer = setInterval(generateAutoReport, 3 * 60 * 1000);
+            
+            // 更新倒计时显示
+            updateReportCountdown();
+        }
+        
+        function updateReportCountdown() {
+            const timerElement = document.getElementById('nextReport');
+            
+            function update() {
+                const minutes = Math.floor(reportCountdown / 60);
+                const seconds = reportCountdown % 60;
+                timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                reportCountdown--;
+                
+                if (reportCountdown < 0) {
+                    reportCountdown = 180; // 重置为3分钟
+                }
+            }
+            
+            // 每秒更新一次
+            setInterval(update, 1000);
+        }
+        
+        async function generateAutoReport() {
+            try {
+                // 获取系统状态
+                const stats = await apiCall('/api/system/status');
+                
+                // 生成汇报内容
+                const report = [
+                    `[自动汇报 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}]`,
+                    `📊 支付统计: 总金额 ¥${stats.stats.payments.total_amount.toFixed(2)}，订单 ${stats.stats.payments.total_count}`,
+                    `🔑 校验码: 总数 ${stats.stats.codes.total_codes}，可用 ${stats.stats.codes.active_codes}，已用 ${stats.stats.codes.used_codes}`,
+                    `👥 访问统计: 今日 ${stats.stats.access[0]?.access_count || 0} 次访问`,
+                    `✅ 服务状态: ${stats.health.database ? '数据库正常' : '数据库异常'}，${stats.health.api ? 'API正常' : 'API异常'}`,
+                    `---`
+                ].join('\n');
+                
+                // 添加到汇报显示
+                addReport(report);
+                
+                // 重置倒计时
+                reportCountdown = 180;
+                
+                // 显示通知
+                showNotification('info', '系统汇报', '已生成最新系统状态汇报');
+                
+                // 记录最后汇报时间
+                lastReportTime = new Date();
+                
+            } catch (error) {
+                addReport(`[汇报错误] ${error.message}`);
+                showNotification('error', '汇报失败', '生成自动汇报时出错');
+            }
+        }
+        
+        function addReport(message) {
+            const reportContent = document.getElementById('reportContent');
+            const timestamp = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            reportContent.innerHTML = `[${timestamp}] ${message}<br>` + reportContent.innerHTML;
+            
+            // 限制最多显示20条记录
+            const lines = reportContent.innerHTML.split('<br>');
+            if (lines.length > 20) {
+                reportContent.innerHTML = lines.slice(0, 20).join('<br>');
+            }
+        }
+        
+        // 工具函数
+        function getPaymentMethodName(method) {
+            const methods = {
+                'wechat': '微信支付',
+                'alipay': '支付宝',
+                'bank': '银行转账',
+                'manual': '手动生成',
+                'legacy': '原有系统'
+            };
+            return methods[method] || method;
+        }
+        
+        function getStatusBadge(status) {
+            switch(status) {
+                case 'active':
+                    return '<span class="badge badge-success">可用</span>';
+                case 'used':
+                    return '<span class="badge badge-info">已用</span>';
+                case 'expired':
+                    return '<span class="badge badge-danger">过期</span>';
+                case 'pending':
+                    return '<span class="badge badge-warning">待处理</span>';
+                case 'completed':
+                    return '<span class="badge badge-success">成功</span>';
+                case 'failed':
+                    return '<span class="badge badge-danger">失败</span>';
+                default:
+                    return '<span class="badge badge-warning">' + status + '</span>';
+            }
+        }
+        
+        // 模态框控制
+        function showGenerateModal() {
+            document.getElementById('generateModal').classList.add('active');
+            // 重置表单
+            document.getElementById('generateForm').reset();
+            document.getElementById('amount').value = '29.9';
+            document.getElementById('expireDays').value = '30';
+        }
+        
+        function hideGenerateModal() {
+            document.getElementById('generateModal').classList.remove('active');
+        }
+        
+        function showVerifyModal() {
+            document.getElementById('verifyModal').classList.add('active');
+            document.getElementById('verifyCode').value = '';
+            document.getElementById('verifyResult').style.display = 'none';
+        }
+        
+        function hideVerifyModal() {
+            document.getElementById('verifyModal').classList.remove('active');
+        }
+        
+        // 刷新函数
+        function refreshData() {
+            loadDashboardData();
+            loadPayments();
+            showNotification('success', '刷新成功', '数据已更新');
+            addReport('[手动刷新] 管理员手动刷新了数据');
+        }
+        
+        function refreshCodes() {
+            loadCodes();
+            showNotification('success', '刷新成功', '校验码列表已更新');
+        }
+        
+        // 导出数据
+        async function exportData() {
+            try {
+                const stats = await apiCall('/api/system/status');
+                const payments = await apiCall('/api/admin/payments/list?limit=1000');
+                const codes = await apiCall('/api/admin/codes/list?limit=1000');
+                
+                const exportData = {
+                    timestamp: new Date().toISOString(),
+                    stats: stats,
+                    payments: payments.data,
+                    codes: codes.data
+                };
+                
+                const dataStr = JSON.stringify(exportData, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                
+                const exportFileDefaultName = `qimen-payment-export-${new Date().toISOString().split('T')[0]}.json`;
+                
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+                
+                showNotification('success', '导出成功', '数据已导出为JSON文件');
+                addReport('[数据导出] 管理员导出了系统数据');
+                
+            } catch (error) {
+                showNotification('error', '导出失败', error.message);
+            }
+        }
+        
+        // 全局导出函数
+        window.showGenerateModal = showGenerateModal;
+        window.hideGenerateModal = hideGenerateModal;
+        window.showVerifyModal = showVerifyModal;
+        window.hideVerifyModal = hideVerifyModal;
+        window.generateCode = generateCode;
+        window.verifyCode = verifyCode;
+        window.refreshData = refreshData;
+        window.refreshCodes = refreshCodes;
+        window.exportData = exportData;
+        
+        // 添加键盘快捷键
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+R 刷新
+            if (e.ctrlKey && e.key === 'r') {
+                e.preventDefault();
+                refreshData();
+            }
+            
+            // Ctrl+G 生成校验码
+            if (e.ctrlKey && e.key === 'g') {
+                e.preventDefault();
+                showGenerateModal();
+            }
+            
+            // Ctrl+F 查询校验码
+            if (e.ctrlKey && e.key === 'f') {
+                e.preventDefault();
+                showVerifyModal();
+            }
+            
+            // Ctrl+E 导出数据
+            if (e.ctrlKey && e.key === 'e') {
+                e.preventDefault();
+                exportData();
+            }
+        });
+        
+        // 添加退出确认
+        window.addEventListener('beforeunload', function(e) {
+            if (reportTimer) {
+                clearInterval(reportTimer);
+            }
+        });
+    </script>
+</body>
+</html>

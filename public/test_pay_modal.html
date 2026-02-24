@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>付费界面测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            background: #f0f9ff;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #0f172a;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #0ea5e9;
+        }
+        .btn {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .btn:hover {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .btn-success:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+        .result {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+        }
+        .pay-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .pay-modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+        .pay-modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #0f172a;
+        }
+        .pay-modal-desc {
+            margin-bottom: 20px;
+            color: #475569;
+        }
+        .pay-amount {
+            color: #dc2626;
+            font-size: 28px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 付费界面测试</h1>
+        
+        <div class="card">
+            <h3>🔍 问题诊断</h3>
+            <p>主页面点击"详细分析"时，应该弹出付费界面，但可能因为：</p>
+            <ol>
+                <li>localStorage没有正确保存token</li>
+                <li>showPayModal函数有问题</li>
+                <li>模式检测逻辑有问题</li>
+            </ol>
+        </div>
+        
+        <div class="card">
+            <h3>🧪 测试功能</h3>
+            
+            <button class="btn" onclick="testShowPayModal()">💰 测试显示付费界面</button>
+            <button class="btn" onclick="testGetToken()">🔓 测试获取token</button>
+            <button class="btn" onclick="testSetToken()">💾 测试保存token</button>
+            <button class="btn" onclick="testClearToken()">🗑️ 清除token</button>
+            
+            <div id="testResult" class="result" style="display: none; margin-top: 15px;"></div>
+        </div>
+        
+        <div class="card">
+            <h3>🔧 手动解锁</h3>
+            <p>解锁码: <code>test123</code></p>
+            <input type="text" id="unlockCode" value="test123" style="width: 200px; padding: 8px; margin-right: 10px;">
+            <button class="btn btn-success" onclick="manualUnlock()">🔓 手动解锁</button>
+            
+            <div id="unlockResult" style="margin-top: 15px;"></div>
+        </div>
+        
+        <div class="card">
+            <h3>📋 当前状态</h3>
+            <div id="statusInfo"></div>
+        </div>
+        
+        <div class="card">
+            <h3>🔗 快速链接</h3>
+            <p>
+                <button class="btn" onclick="window.open('/')">🌐 返回主页面</button>
+                <button class="btn" onclick="window.open('/direct-unlock.html')">🔓 直接解锁测试</button>
+            </p>
+        </div>
+    </div>
+
+    <!-- 付费模态框 -->
+    <div id="payModal" class="pay-modal">
+        <div class="pay-modal-content">
+            <div class="pay-modal-title">💰 详细分析需付费</div>
+            <p class="pay-modal-desc">支付 <strong class="pay-amount">29.9 元</strong> 后，即可使用详细分析功能获得深度解读。</p>
+            <p>请使用解锁码: <code>test123</code></p>
+            <button class="btn" onclick="closePayModal()">关闭</button>
+        </div>
+    </div>
+
+    <script>
+        const PAY_TOKEN_KEY = 'qimen_paid_token';
+        const API_BASE = window.location.protocol + '//' + window.location.host;
+        
+        // 状态检查
+        function updateStatus() {
+            const token = localStorage.getItem(PAY_TOKEN_KEY);
+            const statusDiv = document.getElementById('statusInfo');
+            
+            statusDiv.innerHTML = `
+                <p><strong>Token状态:</strong> ${token ? '✅ 已保存' : '❌ 未保存'}</p>
+                <p><strong>Token值:</strong> ${token ? token.substring(0, 30) + '...' : '无'}</p>
+                <p><strong>localStorage支持:</strong> ${typeof localStorage !== 'undefined' ? '✅ 支持' : '❌ 不支持'}</p>
+                <p><strong>页面协议:</strong> ${window.location.protocol}</p>
+            `;
+        }
+        
+        // 测试显示付费界面
+        function testShowPayModal() {
+            const modal = document.getElementById('payModal');
+            modal.style.display = 'flex';
+            
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '付费界面已显示！\n\n如果主页面没有弹出付费界面，可能是：\n1. showPayModal函数没有被调用\n2. 模式检测逻辑有问题\n3. 页面元素ID不匹配';
+        }
+        
+        // 关闭付费界面
+        function closePayModal() {
+            const modal = document.getElementById('payModal');
+            modal.style.display = 'none';
+        }
+        
+        // 测试获取token
+        function testGetToken() {
+            const token = localStorage.getItem(PAY_TOKEN_KEY);
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.style.display = 'block';
+            
+            if (token) {
+                resultDiv.textContent = `✅ Token获取成功！\n\nKey: ${PAY_TOKEN_KEY}\nToken: ${token.substring(0, 50)}...\n\n长度: ${token.length} 字符`;
+            } else {
+                resultDiv.textContent = `❌ 没有找到token\n\nKey: ${PAY_TOKEN_KEY}\n\n请先解锁获取token`;
+            }
+        }
+        
+        // 测试保存token
+        function testSetToken() {
+            const testToken = 'test_token_' + Date.now();
+            localStorage.setItem(PAY_TOKEN_KEY, testToken);
+            
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = `✅ Token保存成功！\n\nKey: ${PAY_TOKEN_KEY}\nToken: ${testToken}\n\n现在可以测试详细分析了`;
+            
+            updateStatus();
+        }
+        
+        // 清除token
+        function testClearToken() {
+            localStorage.removeItem(PAY_TOKEN_KEY);
+            
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '✅ Token已清除！\n\n现在点击详细分析应该弹出付费界面';
+            
+            updateStatus();
+        }
+        
+        // 手动解锁
+        async function manualUnlock() {
+            const code = document.getElementById('unlockCode').value.trim();
+            const resultDiv = document.getElementById('unlockResult');
+            
+            if (!code) {
+                resultDiv.innerHTML = '<div style="color: red;">请输入解锁码</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '正在解锁...';
+            
+            try {
+                const response = await fetch(API_BASE + '/api/unlock', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const token = data.token || data.paidToken;
+                    
+                    if (token) {
+                        localStorage.setItem(PAY_TOKEN_KEY, token);
+                        resultDiv.innerHTML = `
+                            <div style="color: green; font-weight: bold;">
+                                ✅ 解锁成功！
+                            </div>
+                            <div style="margin-top: 10px;">
+                                <strong>Token:</strong> ${token.substring(0, 50)}...
+                            </div>
+                            <div style="margin-top: 10px;">
+                                现在可以返回主页面使用详细分析了！
+                            </div>
+                        `;
+                    } else {
+                        resultDiv.innerHTML = '<div style="color: red;">解锁成功但没有返回token</div>';
+                    }
+                } else {
+                    const error = await response.json();
+                    resultDiv.innerHTML = `<div style="color: red;">解锁失败: ${error.error || '未知错误'}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div style="color: red;">请求失败: ${error.message}</div>`;
+            }
+            
+            updateStatus();
+        }
+        
+        // 页面加载时更新状态
+        window.onload = function() {
+            updateStatus();
+            
+            // 添加控制台日志
+            console.log('付费界面测试页面加载完成');
+            console.log('PAY_TOKEN_KEY:', PAY_TOKEN_KEY);
+            console.log('当前token:', localStorage.getItem(PAY_TOKEN_KEY));
+        };
+    </script>
+</body>
+</html>

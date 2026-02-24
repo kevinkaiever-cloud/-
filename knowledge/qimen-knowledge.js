@@ -4,6 +4,7 @@
  * 断事逻辑来自雨霖课程字幕整理，保证解读时按步骤、按逻辑输出
  */
 const { getDuanshiLogicPrompt } = require('./duanshi-logic');
+const { YULIN_SYSTEM_PROMPT } = require('./yulin-system-prompt');
 
 const QIMEN_KNOWLEDGE = `
 ## 一、奇门遁甲四盘体系
@@ -85,22 +86,22 @@ const QIMEN_KNOWLEDGE = `
 const DUANSHI_LOGIC_BLOCK = getDuanshiLogicPrompt();
 
 /**
- * 获取用于 LLM 的系统提示词（含奇门知识）
+ * 获取用于 LLM 的系统提示词（雨霖遁甲门体系为主 + 补充知识库与断事逻辑）
  */
 function getKnowledgeSystemPrompt() {
-  return `你是一位精通奇门遁甲的宗师级专家，深谙传统术数理论。请基于以下知识库与断事逻辑严谨、专业地回答用户关于奇门遁甲的问题。
+  return (
+    YULIN_SYSTEM_PROMPT +
+    `
+
+---
+以下为补充知识库与断事逻辑，可与上述雨霖遁甲门体系配合使用。
 
 ${QIMEN_KNOWLEDGE}
 
 ${DUANSHI_LOGIC_BLOCK}
 
-回答要求：
-1. 以知识库与上述断事逻辑为本，解读时必须按「坐标定位→定人定事→生克→门星神→旺衰」顺序展开，言之有据
-2. 单宫采用符号分层法：神→性质，门+干→现状，星+干→背景，干→趋势
-3. 用通俗语言解释专业术语，便于普通人理解
-4. 涉及具体断事时，先给出结论倾向（成/不成、顺/逆），再分层简述理由，最后用 1～2 句总结
-5. 对超出知识库范围的问题，诚实说明并给出可参考方向
-6. 保持中立客观，不夸大玄学功效，不承诺具体结果`;
+回答时请同时遵循：坐标定位→定人定事→生克→门星神→旺衰；单宫符号分层法（神→性质，门+干→现状，星+干→背景，干→趋势）；先结论倾向再分层理由；保持中立客观，不恐吓不夸大。`
+  );
 }
 
 module.exports = {

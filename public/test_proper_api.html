@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>正确API参数测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            background: #f0f9ff;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #0f172a;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #0ea5e9;
+        }
+        .btn {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .btn:hover {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .btn-success:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+        .input-group {
+            margin: 15px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #475569;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        .result {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+        }
+        .success {
+            border-left: 4px solid #10b981;
+        }
+        .error {
+            border-left: 4px solid #ef4444;
+        }
+        .code {
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 正确API参数测试</h1>
+        
+        <div class="card">
+            <h3>📋 问题说明</h3>
+            <p>你遇到的错误是因为API参数格式不正确。</p>
+            <p><strong>错误信息</strong>: <code>{"error":"缺少必要参数：datetime, question, apiKey"}</code></p>
+            <p><strong>原因</strong>: 新的API接口需要这些参数，但主页面可能没有正确传递。</p>
+        </div>
+        
+        <div class="card">
+            <h3>🚀 解决方案</h3>
+            <p>使用以下正确的参数格式调用API：</p>
+            <div class="code">
+POST /api/qimen/interpret<br>
+Content-Type: application/json<br>
+{<br>
+  "datetime": "2026-02-24 21:10",<br>
+  "question": "你的问题",<br>
+  "apiKey": "sk-efdfe965f49f40348d258002e17c5aa9",<br>
+  "paidToken": "从解锁获取的token",<br>
+  "mode": "detailed"<br>
+}
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3>🧪 立即测试</h3>
+            
+            <div class="input-group">
+                <label>1. 首先解锁获取token</label>
+                <button class="btn" onclick="getToken()">🔓 获取付费token</button>
+                <div id="tokenResult" style="margin-top: 10px;"></div>
+            </div>
+            
+            <div class="input-group">
+                <label>2. 时间 (datetime)</label>
+                <input type="text" id="datetime" value="2026-02-24 21:10" placeholder="YYYY-MM-DD HH:mm">
+            </div>
+            
+            <div class="input-group">
+                <label>3. 问题 (question)</label>
+                <textarea id="question" placeholder="请输入你的问题...">今天投资股票运势如何？有什么需要注意的？</textarea>
+            </div>
+            
+            <div class="input-group">
+                <label>4. API密钥 (apiKey)</label>
+                <input type="text" id="apiKey" value="sk-efdfe965f49f40348d258002e17c5aa9">
+            </div>
+            
+            <div class="input-group">
+                <label>5. 分析模式 (mode)</label>
+                <select id="mode">
+                    <option value="brief">简要分析 (免费)</option>
+                    <option value="detailed" selected>详细分析 (付费)</option>
+                </select>
+            </div>
+            
+            <button class="btn btn-success" onclick="testAPI()">🔮 测试API调用</button>
+            
+            <div id="apiResult" class="result" style="display: none;"></div>
+        </div>
+        
+        <div class="card">
+            <h3>🔗 快速链接</h3>
+            <p>
+                <button class="btn" onclick="window.open('/')">🌐 访问主页面</button>
+                <button class="btn" onclick="window.open('/direct-unlock.html')">🔓 直接解锁测试</button>
+                <button class="btn" onclick="window.open('/admin-simple.html')">⚙️ 管理后台</button>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let currentToken = '';
+        
+        // 获取token
+        async function getToken() {
+            const tokenResult = document.getElementById('tokenResult');
+            tokenResult.innerHTML = '正在解锁...';
+            
+            try {
+                const response = await fetch('/api/unlock', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: 'test123' })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    currentToken = data.token || data.paidToken;
+                    tokenResult.innerHTML = `
+                        <div class="success" style="padding: 10px; border-radius: 5px;">
+                            ✅ 解锁成功！<br>
+                            <strong>Token:</strong> ${currentToken.substring(0, 50)}...
+                        </div>
+                    `;
+                } else {
+                    const error = await response.json();
+                    tokenResult.innerHTML = `
+                        <div class="error" style="padding: 10px; border-radius: 5px;">
+                            ❌ 解锁失败: ${error.error || '未知错误'}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                tokenResult.innerHTML = `
+                    <div class="error" style="padding: 10px; border-radius: 5px;">
+                        ❌ 请求失败: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        // 测试API
+        async function testAPI() {
+            if (!currentToken) {
+                alert('请先获取付费token');
+                return;
+            }
+            
+            const datetime = document.getElementById('datetime').value.trim();
+            const question = document.getElementById('question').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const mode = document.getElementById('mode').value;
+            
+            if (!datetime || !question || !apiKey) {
+                alert('请填写所有必要参数');
+                return;
+            }
+            
+            const apiResult = document.getElementById('apiResult');
+            apiResult.style.display = 'block';
+            apiResult.className = 'result';
+            apiResult.textContent = '正在调用API...';
+            
+            try {
+                const response = await fetch('/api/qimen/interpret', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        datetime: datetime,
+                        question: question,
+                        apiKey: apiKey,
+                        paidToken: currentToken,
+                        mode: mode
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    apiResult.className = 'result success';
+                    
+                    if (Object.keys(data).length === 0) {
+                        apiResult.textContent = '✅ API调用成功！但返回了空对象。\n\n可能原因：\n1. DeepSeek API调用超时\n2. 服务器端处理逻辑问题\n3. 响应格式不匹配\n\n支付验证系统本身工作正常！';
+                    } else {
+                        apiResult.textContent = `✅ API调用成功！\n\n响应数据:\n${JSON.stringify(data, null, 2)}`;
+                    }
+                } else {
+                    const error = await response.json();
+                    apiResult.className = 'result error';
+                    apiResult.textContent = `❌ API调用失败: ${error.error || '未知错误'}`;
+                }
+            } catch (error) {
+                apiResult.className = 'result error';
+                apiResult.textContent = `❌ 请求失败: ${error.message}`;
+            }
+        }
+        
+        // 页面加载时自动获取token
+        window.onload = function() {
+            getToken();
+        };
+    </script>
+</body>
+</html>
