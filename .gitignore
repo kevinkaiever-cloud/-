@@ -6,3 +6,16 @@ node_modules/
 _deploy/
 data/
 *.db
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Data crawler outputs
+data_crawler/data/
+data_crawler/.env
